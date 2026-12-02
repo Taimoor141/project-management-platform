@@ -153,8 +153,8 @@ export default function ChannelScreen() {
 
     async function handleSignal(incoming: VoiceSignal) {
       const connection = getPeer(incoming.senderId);
-      const sessionDescription = parseSessionDescription(incoming.payload);
       if (incoming.type === "OFFER") {
+        const sessionDescription = parseSessionDescription(incoming.payload);
         await connection.setRemoteDescription(new rtc.RTCSessionDescription(sessionDescription));
         for (const candidate of pendingCandidates.get(incoming.senderId) ?? []) {
           await connection.addIceCandidate(new rtc.RTCIceCandidate(parseIceCandidate(candidate)));
@@ -164,15 +164,19 @@ export default function ChannelScreen() {
         await connection.setLocalDescription(answer);
         await sendSignal(incoming.senderId, "ANSWER", answer.toJSON());
       } else if (incoming.type === "ANSWER") {
+        const sessionDescription = parseSessionDescription(incoming.payload);
         await connection.setRemoteDescription(new rtc.RTCSessionDescription(sessionDescription));
         for (const candidate of pendingCandidates.get(incoming.senderId) ?? []) {
           await connection.addIceCandidate(new rtc.RTCIceCandidate(parseIceCandidate(candidate)));
         }
         pendingCandidates.delete(incoming.senderId);
-      } else if (connection.remoteDescription) {
-        await connection.addIceCandidate(new rtc.RTCIceCandidate(parseIceCandidate(incoming.payload)));
       } else {
-        pendingCandidates.set(incoming.senderId, [...(pendingCandidates.get(incoming.senderId) ?? []), incoming.payload]);
+        const candidate = parseIceCandidate(incoming.payload);
+        if (connection.remoteDescription) {
+          await connection.addIceCandidate(new rtc.RTCIceCandidate(candidate));
+        } else {
+          pendingCandidates.set(incoming.senderId, [...(pendingCandidates.get(incoming.senderId) ?? []), candidate]);
+        }
       }
     }
 
@@ -228,6 +232,7 @@ export default function ChannelScreen() {
   }
 
   const conferenceIsLive = channel?.conferences.some((conference) => conference.status === "LIVE") ?? false;
+  const nativeVoiceAvailable = Boolean(NativeModules.WebRTCModule);
   if (!channel && !error) return <Screen><Muted>Loading channel...</Muted></Screen>;
   return (
     <Screen>
@@ -243,8 +248,10 @@ export default function ChannelScreen() {
               <ActionButton label={voiceMuted ? "Unmute" : "Mute"} onPress={() => setVoiceMuted((current) => !current)} variant="secondary" />
               <ActionButton label="Leave voice" onPress={leaveVoice} variant="danger" />
             </Row>
-          ) : (
+          ) : nativeVoiceAvailable ? (
             <ActionButton label="Join voice" onPress={() => void joinVoice()} busy={voiceBusy} />
+          ) : (
+            <Notice>Voice calls require the ProjectFlow development build. Expo Go does not include WebRTC.</Notice>
           ) : null}
           {voiceJoined ? <Muted>Connected participants: {participants.map((participant) => participant.id === user?.id ? "You" : participant.name || "Teammate").join(", ") || "You"}</Muted> : null}
         </Card>

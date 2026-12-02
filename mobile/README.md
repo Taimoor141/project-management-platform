@@ -48,4 +48,4 @@ npm run check:expo
 npm run export:all
 ```
 
-The app stores its bearer session using Expo SecureStore. Signing out clears the stored token. Never commit `.env.local` or production API credentials.
+Native apps store the bearer session using Expo SecureStore. The browser preview uses session storage for the session and local storage for the appearance preference. Signing out clears the stored token. Never commit `.env.local` or production API credentials.

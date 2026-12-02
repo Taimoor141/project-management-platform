@@ -1,5 +1,5 @@
-import * as SecureStore from "expo-secure-store";
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getAppStorageItem, setAppStorageItem } from "@/lib/app-storage";
 
 export type ThemeMode = "light" | "dark";
 
@@ -67,7 +67,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     let active = true;
-    void SecureStore.getItemAsync(THEME_KEY).then((savedMode) => {
+    void getAppStorageItem(THEME_KEY).then((savedMode) => {
       if (active && (savedMode === "light" || savedMode === "dark")) setModeState(savedMode);
     }).catch((reason: unknown) => {
       console.error("Unable to restore the saved appearance preference.", reason);
@@ -76,7 +76,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   }, []);
 
   const setMode = useCallback(async (nextMode: ThemeMode) => {
-    await SecureStore.setItemAsync(THEME_KEY, nextMode);
+    await setAppStorageItem(THEME_KEY, nextMode);
     setModeState(nextMode);
   }, []);
   const toggleMode = useCallback(async () => {

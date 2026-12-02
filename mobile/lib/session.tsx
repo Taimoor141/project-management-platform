@@ -1,6 +1,6 @@
-import * as SecureStore from "expo-secure-store";
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { deleteAppStorageItem, getAppStorageItem, setAppStorageItem } from "@/lib/app-storage";
 
 export type MobileUser = {
   id: string;
@@ -29,8 +29,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
 
   const saveSession = useCallback(async (nextSession: StoredSession | null) => {
-    if (nextSession) await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(nextSession));
-    else await SecureStore.deleteItemAsync(SESSION_KEY);
+    if (nextSession) await setAppStorageItem(SESSION_KEY, JSON.stringify(nextSession), "session");
+    else await deleteAppStorageItem(SESSION_KEY, "session");
     setStoredSession(nextSession);
   }, []);
 
@@ -50,7 +50,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     let active = true;
     async function restore() {
       try {
-        const serialized = await SecureStore.getItemAsync(SESSION_KEY);
+        const serialized = await getAppStorageItem(SESSION_KEY, "session");
         if (!serialized) return;
         const parsed: unknown = JSON.parse(serialized);
         if (
@@ -62,15 +62,17 @@ export function SessionProvider({ children }: PropsWithChildren) {
           typeof parsed.expiresAt !== "string" ||
           !("user" in parsed)
         ) {
-          await SecureStore.deleteItemAsync(SESSION_KEY);
+          await deleteAppStorageItem(SESSION_KEY, "session");
           return;
         }
         const session = parsed as StoredSession;
         if (Date.parse(session.expiresAt) <= Date.now()) {
-          await SecureStore.deleteItemAsync(SESSION_KEY);
+          await deleteAppStorageItem(SESSION_KEY, "session");
           return;
         }
         if (active) setStoredSession(session);
+      } catch (reason) {
+        console.error("Unable to restore the saved sign-in session.", reason);
       } finally {
         if (active) setLoading(false);
       }
