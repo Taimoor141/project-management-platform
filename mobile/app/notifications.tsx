@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text } from "react-native";
-import { ActionButton, Card, Heading, Muted, Notice, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Heading, Muted, Notice, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -8,6 +8,7 @@ type Notification = { id: string; message: string; isRead: boolean; createdAt: s
 
 export default function NotificationsScreen() {
   const { token } = useSession();
+  const uiStyles = useUiStyles();
   const [items, setItems] = useState<Notification[]>([]);
   const [error, setError] = useState("");
 

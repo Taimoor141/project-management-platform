@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { NativeModules, Pressable, Text } from "react-native";
-import { ActionButton, Card, Field, Heading, Muted, Notice, Row, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Field, Heading, Muted, Notice, Row, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -17,6 +17,7 @@ type WebRtcRuntime = typeof import("@/lib/native-webrtc");
 export default function ChannelScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const { token, user } = useSession();
+  const uiStyles = useUiStyles();
   const [channel, setChannel] = useState<Channel | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -262,6 +263,7 @@ export default function ChannelScreen() {
 }
 
 function ViewMessage({ author, body }: { author: string; body: string }) {
+  const uiStyles = useUiStyles();
   return (
     <Pressable>
       <Text style={uiStyles.label}>{author}</Text>

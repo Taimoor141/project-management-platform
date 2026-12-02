@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { ActionButton, Card, Field, Heading, Muted, Notice, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Field, Heading, Muted, Notice, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -12,6 +12,7 @@ type Organization = {
 
 export default function OrganizationsScreen() {
   const { token } = useSession();
+  const uiStyles = useUiStyles();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");

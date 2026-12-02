@@ -10,6 +10,8 @@ import {
 
 async function resetDb() {
   await prisma.activityLog.deleteMany();
+  await prisma.projectUpdateComment.deleteMany();
+  await prisma.projectUpdate.deleteMany();
   await prisma.taskLabel.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.comment.deleteMany();

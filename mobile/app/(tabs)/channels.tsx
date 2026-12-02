@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SymbolView } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActionButton, Card, Field, Muted, Notice, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Field, Muted, Notice, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 type Channel = {
   id: string; name: string; type: "TEXT" | "AUDIO"; description: string | null;
@@ -17,6 +17,8 @@ type Organization = { id: string; name: string; members: { role: string }[] };
 
 export default function ChannelsScreen() {
   const { token } = useSession();
+  const { colors } = useTheme();
+  const uiStyles = useUiStyles();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -32,6 +34,21 @@ export default function ChannelsScreen() {
   const [voiceExpanded, setVoiceExpanded] = useState(true);
   const drawerWidth = Math.min(width * 0.9, 420);
   const drawerTranslateX = useRef(new Animated.Value(-drawerWidth)).current;
+  const styles = useMemo(() => StyleSheet.create({
+    headingRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
+    headingCopy: { flex: 1, gap: 5 },
+    drawerButton: {
+      width: 44,
+      height: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+    },
+    drawerButtonPressed: { backgroundColor: colors.surfaceMuted },
+  }), [colors]);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -241,22 +258,6 @@ export default function ChannelsScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  headingRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
-  headingCopy: { flex: 1, gap: 5 },
-  drawerButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  drawerButtonPressed: { backgroundColor: colors.surfaceMuted },
-});
 
 const drawerStyles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.42)" },

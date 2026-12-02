@@ -11,8 +11,12 @@ export const createTaskSchema = z.object({
   status: z.nativeEnum(TaskStatus).optional(),
   priority: z.nativeEnum(TaskPriority).optional(),
   assigneeId: z.string().min(1).nullable().optional(),
+  startDate: z.coerce.date().nullable().optional(),
   dueDate: z.coerce.date().nullable().optional(),
-});
+}).refine(
+  (value) => !value.startDate || !value.dueDate || value.startDate <= value.dueDate,
+  "Task start date must be on or before its due date",
+);
 
 export async function canAccessProject(userId: string, projectId: string) {
   const project = await prisma.project.findUnique({
@@ -81,6 +85,7 @@ export async function createTask(input: unknown) {
         status: parsed.status ?? TaskStatus.BACKLOG,
         priority: parsed.priority ?? TaskPriority.MEDIUM,
         assigneeId: parsed.assigneeId,
+        startDate: parsed.startDate,
         dueDate: parsed.dueDate,
         approvalStatus,
         approvedByUserId: isApprover ? parsed.reporterId : null,

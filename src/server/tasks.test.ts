@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { createOrganization, createProject } from "./organizations";
+import { createProjectUpdate, createProjectUpdateComment, updateTaskWorkflow } from "./project-workflow";
 import { createTask, getDashboardSummary, listProjectTasks } from "./tasks";
 
 async function resetDb() {
   await prisma.activityLog.deleteMany();
+  await prisma.projectUpdateComment.deleteMany();
+  await prisma.projectUpdate.deleteMany();
   await prisma.taskLabel.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.comment.deleteMany();
@@ -105,5 +108,74 @@ describe("task authorization and side effects", () => {
     expect(summary.tasks).toBe(1);
     expect(summary.inProgress).toBe(1);
     expect(summary.overdue).toBe(0);
+  });
+
+  it("allows assigned employees to change task status but reserves dates for admins", async () => {
+    const owner = await prisma.user.create({
+      data: { name: "Workflow Owner", email: `workflow-owner-${Date.now()}@example.com` },
+    });
+    const employee = await prisma.user.create({
+      data: { name: "Workflow Employee", email: `workflow-employee-${Date.now()}@example.com` },
+    });
+    const organization = await createOrganization({
+      name: "Workflow Org",
+      slug: `workflow-org-${Date.now()}`,
+      ownerId: owner.id,
+    });
+    await prisma.organizationMember.create({
+      data: { organizationId: organization.id, userId: employee.id, role: "MEMBER" },
+    });
+    const project = await createProject({
+      organizationId: organization.id,
+      name: "Workflow Project",
+      key: "FLOW",
+      employeeIds: [employee.id],
+      createdByUserId: owner.id,
+    });
+    const task = await createTask({
+      projectId: project.id,
+      reporterId: owner.id,
+      assigneeId: employee.id,
+      title: "Complete implementation",
+      startDate: new Date("2026-07-01T00:00:00.000Z"),
+      dueDate: new Date("2026-07-15T00:00:00.000Z"),
+    });
+
+    await expect(updateTaskWorkflow(employee.id, task.id, { status: "IN_PROGRESS" }))
+      .resolves.toMatchObject({ status: "IN_PROGRESS" });
+    await expect(updateTaskWorkflow(employee.id, task.id, { dueDate: new Date("2026-07-20T00:00:00.000Z") }))
+      .rejects.toThrow("PROJECT_ADMIN_REQUIRED");
+    await expect(updateTaskWorkflow(owner.id, task.id, { startDate: new Date("2026-07-20T00:00:00.000Z") }))
+      .rejects.toThrow("TASK_DATE_RANGE_INVALID");
+  });
+
+  it("stores project updates and comments with their authors", async () => {
+    const owner = await prisma.user.create({
+      data: { name: "Update Owner", email: `update-owner-${Date.now()}@example.com` },
+    });
+    const employee = await prisma.user.create({
+      data: { name: "Update Employee", email: `update-employee-${Date.now()}@example.com` },
+    });
+    const organization = await createOrganization({
+      name: "Updates Org",
+      slug: `updates-org-${Date.now()}`,
+      ownerId: owner.id,
+    });
+    await prisma.organizationMember.create({
+      data: { organizationId: organization.id, userId: employee.id, role: "MEMBER" },
+    });
+    const project = await createProject({
+      organizationId: organization.id,
+      name: "Updates Project",
+      key: "UPD",
+      employeeIds: [employee.id],
+      createdByUserId: owner.id,
+    });
+
+    const update = await createProjectUpdate(owner.id, project.id, { body: "The first milestone is complete." });
+    const comment = await createProjectUpdateComment(employee.id, update.id, { body: "Thanks for the update." });
+
+    expect(update.author.name).toBe("Update Owner");
+    expect(comment.author.name).toBe("Update Employee");
   });
 });

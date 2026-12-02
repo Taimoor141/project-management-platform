@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text } from "react-native";
-import { ActionButton, Card, Field, Heading, Muted, Notice, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Field, Heading, Muted, Notice, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -9,6 +9,7 @@ type Member = { id: string; role: string; user: { id: string; name: string | nul
 
 export default function TeamScreen() {
   const { token } = useSession();
+  const uiStyles = useUiStyles();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState("");
   const [members, setMembers] = useState<Member[]>([]);

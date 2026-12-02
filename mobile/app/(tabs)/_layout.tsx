@@ -1,8 +1,9 @@
 import { Tabs } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { colors } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 export default function TabLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs screenOptions={{
       headerStyle: { backgroundColor: colors.surface },

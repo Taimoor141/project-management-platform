@@ -13,6 +13,12 @@ enum Role {
   MEMBER
 }
 
+enum ProjectRole {
+  LEAD
+  CONTRIBUTOR
+  REVIEWER
+}
+
 enum MemberStatus {
   ACTIVE
   INVITED
@@ -133,6 +139,8 @@ model User {
   tasksCreated        Task[] @relation("TaskReporter")
   tasksAssigned       Task[] @relation("TaskAssignee")
   comments            Comment[]
+  projectUpdates      ProjectUpdate[] @relation("ProjectUpdateAuthor")
+  projectUpdateComments ProjectUpdateComment[] @relation("ProjectUpdateCommentAuthor")
   notifications      Notification[]
   activityLogs       ActivityLog[]
   invitationsSent    OrganizationInvitation[] @relation("InvitationInviter")
@@ -239,6 +247,8 @@ model Project {
   name           String
   key            String
   description    String?
+  startDate      DateTime?
+  dueDate        DateTime?
   status         ProjectStatus     @default(ACTIVE)
   visibility     ProjectVisibility @default(PRIVATE)
   archivedAt     DateTime?
@@ -255,6 +265,7 @@ model Project {
   createdBy    User @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   members      ProjectMember[]
   tasks        Task[]
+  updates      ProjectUpdate[]
   activityLog  ActivityLog[]
   audioChannels AudioChannel[]
 
@@ -267,6 +278,7 @@ model ProjectMember {
   projectId String
   userId    String
   role      String   @default("MEMBER")
+  projectRole ProjectRole @default(CONTRIBUTOR)
   joinedAt  DateTime @default(now())
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -366,6 +378,7 @@ model Task {
   priority    TaskPriority @default(MEDIUM)
   assigneeId  String?
   reporterId  String
+  startDate   DateTime?
   dueDate     DateTime?
   completedAt DateTime?
   archivedAt  DateTime?
@@ -430,6 +443,34 @@ model Comment {
   author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([taskId, createdAt])
+}
+
+model ProjectUpdate {
+  id        String   @id @default(cuid())
+  projectId String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project  Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author   User                    @relation("ProjectUpdateAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  comments ProjectUpdateComment[]
+
+  @@index([projectId, createdAt])
+}
+
+model ProjectUpdateComment {
+  id        String   @id @default(cuid())
+  updateId  String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  update ProjectUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  author User          @relation("ProjectUpdateCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([updateId, createdAt])
 }
 
 model Attachment {

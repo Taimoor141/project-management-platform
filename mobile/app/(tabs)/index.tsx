@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "expo-router";
 import { Text } from "react-native";
-import { ActionButton, Card, Heading, Muted, Notice, Row, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Heading, Muted, Notice, Row, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 type Activity = { id: string; actionType: string; actor?: { name: string | null } | null };
 type PendingApprovals = { projects: { id: string; name: string }[]; tasks: { id: string; title: string }[] };
@@ -22,6 +22,8 @@ type Dashboard = {
 
 export default function DashboardScreen() {
   const { token, user } = useSession();
+  const { colors } = useTheme();
+  const uiStyles = useUiStyles();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

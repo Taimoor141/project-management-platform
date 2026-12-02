@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,12 +11,14 @@ import {
 import { ActionButton, Field, Notice } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { ThemeColors, useTheme } from "@/lib/theme";
 
 export default function LoginScreen() {
   const { signIn } = useSession();
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const isWideScreen = width >= 760;
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [organizationCode, setOrganizationCode] = useState("");
@@ -140,7 +142,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   keyboard: { flex: 1 },
   page: {
     flexGrow: 1,
@@ -245,4 +248,5 @@ const styles = StyleSheet.create({
   form: { gap: 14, marginTop: 18 },
   fieldHint: { marginTop: 7, color: colors.muted, fontSize: 12, lineHeight: 17 },
   accessHelp: { marginTop: 14, color: colors.muted, fontSize: 13, lineHeight: 19, textAlign: "center" },
-});
+  });
+}

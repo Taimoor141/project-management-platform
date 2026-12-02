@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, Text } from "react-native";
-import { ActionButton, Card, Field, Heading, Muted, Notice, Screen, uiStyles } from "@/components/ui";
+import { ActionButton, Card, Field, Heading, Muted, Notice, Screen, useUiStyles } from "@/components/ui";
 import { apiRequest, getErrorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 type Organization = { id: string; name: string; members: { role: string }[] };
 type Project = { id: string; name: string; key: string; description: string | null; approvalStatus: string };
@@ -12,6 +12,8 @@ type Employee = { id: string; name: string | null; email: string };
 
 export default function ProjectsScreen() {
   const { token } = useSession();
+  const { colors } = useTheme();
+  const uiStyles = useUiStyles();
   const router = useRouter();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [projects, setProjects] = useState<(Project & { organizationId: string })[]>([]);

@@ -24,6 +24,8 @@ export async function GET(_request: Request, context: RouteContext) {
       key: true,
       description: true,
       status: true,
+      startDate: true,
+      dueDate: true,
       approvalStatus: true,
       rejectionReason: true,
       rejectionPermanent: true,
@@ -37,7 +39,7 @@ export async function GET(_request: Request, context: RouteContext) {
           },
         },
       },
-      members: { select: { userId: true } },
+      members: { select: { userId: true, projectRole: true } },
     },
   });
   if (!project || project.archivedAt) {
@@ -48,16 +50,21 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const role = await getOrganizationMemberRole(session.user.id, project.organizationId);
-  const assignedIds = new Set(project.members.map((member) => member.userId));
+  const projectRoles = new Map(project.members.map((member) => [member.userId, member.projectRole]));
+  const assignedIds = new Set(projectRoles.keys());
   const employees = project.organization.members.map((member) => member.user);
-  const assignedEmployees = employees.filter((employee) => assignedIds.has(employee.id));
+  const assignedEmployees = employees
+    .filter((employee) => assignedIds.has(employee.id))
+    .map((employee) => ({ ...employee, projectRole: projectRoles.get(employee.id) ?? "CONTRIBUTOR" }));
   const availableEmployees = role === "OWNER" || role === "ADMIN"
     ? employees.filter((employee) => !assignedIds.has(employee.id))
     : [];
-  const { organization, members: _members, ...projectDetails } = project;
-
   return NextResponse.json({
-    project: { ...projectDetails, organization: { name: organization.name }, members: assignedEmployees },
+    project: {
+      ...project,
+      organization: { name: project.organization.name },
+      members: assignedEmployees,
+    },
     availableEmployees,
     canManage: role === "OWNER" || role === "ADMIN",
   });

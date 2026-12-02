@@ -6,6 +6,7 @@ import { getOrganizationMemberRole, getUserWorkspaceRole } from "@/server/organi
 import { listProjectTasks } from "@/server/tasks";
 import { TaskCreateForm } from "./task-create-form";
 import { ProjectEmployeesManager } from "./project-employees-manager";
+import { ProjectWorkflow } from "./project-workflow";
 import { WorkspaceHeader } from "../../components/workspace-header";
 
 type ProjectPageProps = {
@@ -28,6 +29,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       key: true,
       status: true,
       description: true,
+      startDate: true,
+      dueDate: true,
       approvalStatus: true,
       organizationId: true,
       organization: {
@@ -39,7 +42,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           },
         },
       },
-      members: { select: { userId: true } },
+      members: { select: { userId: true, projectRole: true } },
     },
   });
 
@@ -56,8 +59,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   }
 
   const employeeIds = new Set(project.members.map((member) => member.userId));
+  const projectRoles = new Map(project.members.map((member) => [member.userId, member.projectRole]));
   const employees = project.organization.members.map((member) => member.user);
-  const assignedEmployees = employees.filter((employee) => employeeIds.has(employee.id));
+  const assignedEmployees = employees
+    .filter((employee) => employeeIds.has(employee.id))
+    .map((employee) => ({ ...employee, projectRole: projectRoles.get(employee.id) ?? "CONTRIBUTOR" }));
   const availableEmployees = employees.filter((employee) => !employeeIds.has(employee.id));
   const canManageProject = organizationRole === "OWNER" || organizationRole === "ADMIN";
 
@@ -73,6 +79,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </div>
           <p className="page-description capitalize">{project.status.toLowerCase()} project</p>
           {project.description ? <p className="mt-4 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-neutral-600">{project.description}</p> : null}
+          <p className="mt-3 text-sm text-neutral-500">
+            {project.startDate ? `Starts ${project.startDate.toLocaleDateString()}` : "Start date not set"}
+            {" · "}
+            {project.dueDate ? `Due ${project.dueDate.toLocaleDateString()}` : "No target date"}
+          </p>
         </section>
 
         <section className="surface mt-5 p-6">
@@ -91,12 +102,13 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 <li key={employee.id} className="rounded-lg border border-[var(--line)] p-3">
                   <strong className="block text-sm font-medium">{employee.name}</strong>
                   <span className="text-xs text-neutral-500">{employee.email}</span>
+                  <span className="mt-1 block text-xs font-medium text-[var(--brand)]">{employee.projectRole.replace("_", " ").toLowerCase()}</span>
                 </li>
               ))}
             </ul>
           )}
           {canManageProject && project.approvalStatus === "APPROVED" ? (
-            <ProjectEmployeesManager projectId={project.id} employees={availableEmployees} />
+            <ProjectEmployeesManager projectId={project.id} employees={availableEmployees} assignedEmployees={assignedEmployees} />
           ) : null}
         </section>
 
@@ -105,29 +117,25 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <TaskCreateForm projectId={project.id} />
         </section>
 
-        <section className="surface mt-5 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Tasks</h2>
-            <span className="text-xs text-neutral-500">{tasks.length} active</span>
-          </div>
-          {tasks.length === 0 ? (
-            <p className="empty-copy mt-5">This project has no active tasks yet.</p>
-          ) : (
-            <div className="mt-3 divide-y divide-[var(--line)]">
-              {tasks.map((task) => (
-                <article key={task.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                  <div>
-                    <h3 className="font-medium">{task.title}</h3>
-                    <p className="mt-1 text-xs capitalize text-neutral-500">
-                      {task.status.replaceAll("_", " ")} · {task.priority}
-                    </p>
-                  </div>
-                  <p className="text-sm text-neutral-600">{task.assignee?.name ?? "Unassigned"}</p>
-                </article>
-              ))}
-            </div>
+        <ProjectWorkflow
+          projectId={project.id}
+          initialStartDate={project.startDate?.toISOString() ?? null}
+          initialDueDate={project.dueDate?.toISOString() ?? null}
+          initialTasks={tasks.map((task) => ({
+            id: task.id,
+            title: task.title,
+            status: task.status,
+            priority: task.priority,
+            startDate: task.startDate?.toISOString() ?? null,
+            dueDate: task.dueDate?.toISOString() ?? null,
+            assignee: task.assignee ? { id: task.assignee.id, name: task.assignee.name } : null,
+          }))}
+          canManage={canManageProject && project.approvalStatus === "APPROVED"}
+          canPostUpdates={project.approvalStatus === "APPROVED" && (
+            canManageProject || assignedEmployees.some((employee) => employee.id === session.user.id)
           )}
-        </section>
+          currentUserId={session.user.id}
+        />
       </div>
     </main>
   );

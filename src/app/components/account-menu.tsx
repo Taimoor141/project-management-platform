@@ -13,7 +13,7 @@ type PresenceMember = {
 export function AccountMenu({ userName, role }: { userName?: string | null; role?: string | null }) {
   const [open, setOpen] = useState(false);
   const [members, setMembers] = useState<PresenceMember[]>([]);
-  const [theme, setTheme] = useState<"light" | "dim" | "contrast">("light");
+  const [theme, setTheme] = useState<"light" | "dark" | "contrast">("light");
   const roleLabel = role === "OWNER" ? "Owner" : role === "ADMIN" ? "Admin" : "Employee";
   const initials = (userName || "U")
     .split(" ")
@@ -24,9 +24,12 @@ export function AccountMenu({ userName, role }: { userName?: string | null; role
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("projectflow-theme");
-    if (savedTheme === "dim" || savedTheme === "contrast") {
+    if (savedTheme === "dark" || savedTheme === "contrast") {
       setTheme(savedTheme);
       document.documentElement.dataset.theme = savedTheme;
+    } else if (savedTheme === "dim") {
+      window.localStorage.setItem("projectflow-theme", "light");
+      document.documentElement.dataset.theme = "light";
     }
 
     async function refreshPresence() {
@@ -42,7 +45,7 @@ export function AccountMenu({ userName, role }: { userName?: string | null; role
     return () => window.clearInterval(interval);
   }, []);
 
-  function setSelectedTheme(nextTheme: "light" | "dim" | "contrast") {
+  function setSelectedTheme(nextTheme: "light" | "dark" | "contrast") {
     setTheme(nextTheme);
     window.localStorage.setItem("projectflow-theme", nextTheme);
     document.documentElement.dataset.theme = nextTheme;
@@ -76,7 +79,7 @@ export function AccountMenu({ userName, role }: { userName?: string | null; role
             <div className="rounded-lg px-3 py-2">
               <p className="text-sm font-medium">Theme</p>
               <div className="mt-2 flex gap-1">
-                {(["light", "dim", "contrast"] as const).map((option) => (
+                {(["light", "dark", "contrast"] as const).map((option) => (
                   <button key={option} type="button" aria-pressed={theme === option} onClick={() => setSelectedTheme(option)} className={`rounded-md px-2.5 py-1.5 text-xs capitalize ${theme === option ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-muted)] text-neutral-600 hover:bg-[var(--line)]"}`}>{option}</button>
                 ))}
               </div>

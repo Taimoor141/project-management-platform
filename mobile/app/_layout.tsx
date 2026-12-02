@@ -2,18 +2,21 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SessionProvider, useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { ThemeProvider, useTheme } from "@/lib/theme";
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <RootNavigator />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <RootNavigator />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }
 
 function RootNavigator() {
   const { token, loading } = useSession();
+  const { colors } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 

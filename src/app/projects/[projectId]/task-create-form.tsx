@@ -5,6 +5,8 @@ import { FormEvent, useState } from "react";
 export function TaskCreateForm({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
+  const [startDate, setStartDate] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -16,7 +18,12 @@ export function TaskCreateForm({ projectId }: { projectId: string }) {
     const response = await fetch(`/api/projects/${projectId}/tasks`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, priority }),
+      body: JSON.stringify({
+        title,
+        priority,
+        startDate: startDate || null,
+        dueDate: dueDate || null,
+      }),
     });
 
     if (!response.ok) {
@@ -31,7 +38,7 @@ export function TaskCreateForm({ projectId }: { projectId: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3 sm:flex-row">
+    <form onSubmit={handleSubmit} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <input
         required
         minLength={2}
@@ -50,6 +57,14 @@ export function TaskCreateForm({ projectId }: { projectId: string }) {
         <option value="HIGH">High priority</option>
         <option value="URGENT">Urgent</option>
       </select>
+      <label className="grid gap-1 text-sm text-neutral-600">
+        Start date
+        <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="field" />
+      </label>
+      <label className="grid gap-1 text-sm text-neutral-600">
+        Due date
+        <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="field" />
+      </label>
       <button
         disabled={isSubmitting}
         className="btn-primary disabled:opacity-50"
