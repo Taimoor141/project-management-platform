@@ -9,7 +9,11 @@ export default function TabLayout() {
       headerStyle: { backgroundColor: colors.surface },
       headerTintColor: colors.primary,
       tabBarActiveTintColor: colors.primary,
-      tabBarStyle: { backgroundColor: colors.surface },
+      tabBarInactiveTintColor: colors.muted,
+      tabBarStyle: {
+        backgroundColor: colors.surface,
+        borderTopColor: colors.border,
+      },
     }}>
       <Tabs.Screen
         name="index"
