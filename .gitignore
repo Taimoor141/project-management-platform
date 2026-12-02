@@ -19,6 +19,11 @@
 
 # production
 /build
+/mobile/node_modules/
+/mobile/dist/
+/mobile/.expo/
+/mobile/android/
+/mobile/ios/
 
 # misc
 .DS_Store

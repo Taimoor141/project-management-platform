@@ -17,7 +17,19 @@ export const createProjectSchema = z.object({
   organizationId: z.string().min(1),
   name: z.string().trim().min(2, "Project name must be at least 2 characters long"),
   key: z.string().trim().min(2, "Project key must be at least 2 characters long").max(10),
+  description: z.string().trim().max(5000).optional(),
+  employeeIds: z.array(z.string().min(1)).max(100).optional().default([]).refine(
+    (employeeIds) => new Set(employeeIds).size === employeeIds.length,
+    "Employees cannot be added more than once",
+  ),
   createdByUserId: z.string().min(1),
+});
+
+const addProjectEmployeesSchema = z.object({
+  employeeIds: z.array(z.string().min(1)).min(1).max(100).refine(
+    (employeeIds) => new Set(employeeIds).size === employeeIds.length,
+    "Employees cannot be added more than once",
+  ),
 });
 
 export async function generateOrganizationAccessCode() {
@@ -259,7 +271,14 @@ export async function createOrganization(input: { name: string; slug: string; ow
   });
 }
 
-export async function createProject(input: { organizationId: string; name: string; key: string; createdByUserId: string }) {
+export async function createProject(input: {
+  organizationId: string;
+  name: string;
+  key: string;
+  description?: string;
+  employeeIds?: string[];
+  createdByUserId: string;
+}) {
   const parsed = createProjectSchema.parse(input);
 
   const role = await getOrganizationMemberRole(parsed.createdByUserId, parsed.organizationId);
@@ -268,15 +287,34 @@ export async function createProject(input: { organizationId: string; name: strin
   }
 
   const isApprover = role === Role.OWNER || role === Role.ADMIN;
+  if (parsed.employeeIds.length > 0 && !isApprover) {
+    throw new Error("PROJECT_MEMBER_MANAGEMENT_REQUIRED");
+  }
   const approvalStatus = isApprover ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING;
   const approverIds = isApprover ? [] : await getOrganizationApproverIds(parsed.organizationId, parsed.createdByUserId);
 
   return prisma.$transaction(async (transaction) => {
+    if (parsed.employeeIds.length > 0) {
+      const employees = await transaction.organizationMember.findMany({
+        where: {
+          organizationId: parsed.organizationId,
+          userId: { in: parsed.employeeIds },
+          role: Role.MEMBER,
+          status: "ACTIVE",
+        },
+        select: { userId: true },
+      });
+      if (employees.length !== parsed.employeeIds.length) {
+        throw new Error("PROJECT_EMPLOYEE_NOT_IN_ORGANIZATION");
+      }
+    }
+
     const project = await transaction.project.create({
       data: {
         organizationId: parsed.organizationId,
         name: parsed.name,
         key: parsed.key,
+        description: parsed.description,
         createdByUserId: parsed.createdByUserId,
         status: "ACTIVE",
         visibility: "PRIVATE",
@@ -285,6 +323,12 @@ export async function createProject(input: { organizationId: string; name: strin
         approvedAt: isApprover ? new Date() : null,
       },
     });
+
+    if (parsed.employeeIds.length > 0) {
+      await transaction.projectMember.createMany({
+        data: parsed.employeeIds.map((userId) => ({ projectId: project.id, userId })),
+      });
+    }
 
     await transaction.activityLog.create({
       data: {
@@ -310,5 +354,45 @@ export async function createProject(input: { organizationId: string; name: strin
     }
 
     return project;
+  });
+}
+
+export async function addProjectEmployees(userId: string, projectId: string, input: unknown) {
+  const parsed = addProjectEmployeesSchema.parse(input);
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { organizationId: true, archivedAt: true, approvalStatus: true },
+  });
+  if (!project || project.archivedAt) {
+    throw new Error("PROJECT_NOT_FOUND");
+  }
+
+  const role = await getOrganizationMemberRole(userId, project.organizationId);
+  if (role !== Role.OWNER && role !== Role.ADMIN) {
+    throw new Error("PROJECT_MEMBER_MANAGEMENT_REQUIRED");
+  }
+  if (project.approvalStatus !== ApprovalStatus.APPROVED) {
+    throw new Error("PROJECT_NOT_APPROVED");
+  }
+
+  return prisma.$transaction(async (transaction) => {
+    const employees = await transaction.organizationMember.findMany({
+      where: {
+        organizationId: project.organizationId,
+        userId: { in: parsed.employeeIds },
+        role: Role.MEMBER,
+        status: "ACTIVE",
+      },
+      select: { userId: true },
+    });
+    if (employees.length !== parsed.employeeIds.length) {
+      throw new Error("PROJECT_EMPLOYEE_NOT_IN_ORGANIZATION");
+    }
+
+    const result = await transaction.projectMember.createMany({
+      data: parsed.employeeIds.map((employeeId) => ({ projectId, userId: employeeId })),
+      skipDuplicates: true,
+    });
+    return { addedCount: result.count };
   });
 }

@@ -1,10 +1,36 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { getApiSession } from "@/server/api-session";
 import { provisionOrganizationAccount } from "@/server/auth";
+import { getOrganizationMemberRole } from "@/server/organizations";
+
+export async function GET(request: Request) {
+  const session = await getApiSession();
+  if (!session?.user?.id) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+
+  const organizationId = new URL(request.url).searchParams.get("organizationId");
+  if (!organizationId) return NextResponse.json({ error: "ORGANIZATION_REQUIRED" }, { status: 400 });
+
+  const role = await getOrganizationMemberRole(session.user.id, organizationId);
+  if (role !== "OWNER" && role !== "ADMIN") {
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+  }
+
+  const members = await prisma.organizationMember.findMany({
+    where: { organizationId, status: "ACTIVE" },
+    orderBy: { joinedAt: "asc" },
+    select: {
+      id: true,
+      role: true,
+      joinedAt: true,
+      user: { select: { id: true, name: true, email: true } },
+    },
+  });
+  return NextResponse.json({ members });
+}
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   try {

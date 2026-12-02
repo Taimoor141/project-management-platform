@@ -17,11 +17,12 @@ ProjectFlow is a full-stack project management and collaboration platform inspir
 
 - Authentication: admin-provisioned accounts, organization-code sign-in, sign out, session management
 - Organization management: create orgs, invite members, change roles, remove members
-- Project management: create, edit, archive, and delete projects with admin approval for member submissions
+- Project management: admins create projects with a defined scope and assign employees; admins approve member-submitted projects
 - Task workflow: create, edit, assign, filter, label, prioritize, and track task status with admin approval for member submissions
 - Dashboard: recent activity, user workload, overdue items, project metrics
 - Security: protected routes, server-side authorization, input validation with Zod
 - Testing: Vitest and Playwright for important user flows
+- Mobile: Expo iOS/Android client in [`mobile/`](./mobile/README.md), sharing existing API workflows
 
 ## Architecture
 
@@ -128,8 +129,8 @@ The Vitest suite includes database-backed authorization and task workflow tests.
 ## Current workflow surface
 
 - `/organizations`: list the signed-in user's organizations and create a workspace.
-- `/projects`: list active projects across the signed-in user's organizations.
-- `/projects/:projectId`: view active tasks and create a prioritized task.
+- `/projects`: list active projects across the signed-in user's organizations; owners/admins can define project scope and assign employees when creating a project.
+- `/projects/:projectId`: view project scope, assigned employees, and active tasks; owners/admins can add more employees and create prioritized tasks.
 - `/dashboard`: view live project/task metrics, recent activity, and notifications.
 - Members can submit projects and tasks, which remain pending until an owner/admin approves or rejects them. Rejections are editable and resubmittable by default; admins can explicitly make a rejection permanent. Owners/admins see the approval queue on `/dashboard`.
 - `/api/organizations`, `/api/organizations/:organizationId/projects`, `/api/projects/:projectId/tasks`, `/api/projects/:projectId`, `/api/projects/:projectId/approval`, `/api/tasks/:taskId`, `/api/tasks/:taskId/approval`, and `/api/notifications`: authenticated JSON endpoints for these workflows.
@@ -140,6 +141,10 @@ For Playwright:
 npx playwright install --with-deps
 npx playwright test
 ```
+
+## Mobile app
+
+The Expo app under [`mobile/`](./mobile/README.md) provides native sign-in and connected workspace, project/task approval, team management, notification, presence, and channel features. See its README for LAN preview instructions, WebRTC custom-development-build requirements, and EAS release setup.
 
 ## Production build
 

@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/auth";
+import { getApiSession } from "@/server/api-session";
 import { createProject, listOrganizationProjects } from "@/server/organizations";
 
 type RouteContext = {
@@ -8,7 +7,7 @@ type RouteContext = {
 };
 
 export async function GET(_request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
@@ -27,7 +26,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
@@ -39,12 +38,18 @@ export async function POST(request: Request, context: RouteContext) {
       organizationId,
       name: body.name,
       key: body.key,
+      description: body.description,
+      employeeIds: body.employeeIds,
       createdByUserId: session.user.id,
     });
 
     return NextResponse.json({ project }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "USER_NOT_IN_ORGANIZATION") {
+    if (error instanceof Error && [
+      "USER_NOT_IN_ORGANIZATION",
+      "PROJECT_MEMBER_MANAGEMENT_REQUIRED",
+      "PROJECT_EMPLOYEE_NOT_IN_ORGANIZATION",
+    ].includes(error.message)) {
       return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
     }
 

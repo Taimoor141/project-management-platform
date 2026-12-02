@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/auth";
+import { getApiSession } from "@/server/api-session";
 import { decideTaskApproval } from "@/server/approvals";
 
 type RouteContext = {
@@ -8,7 +7,7 @@ type RouteContext = {
 };
 
 export async function POST(request: Request, context: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }

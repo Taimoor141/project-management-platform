@@ -2,8 +2,9 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/auth";
-import { getUserWorkspaceRole, listOrganizationProjects, listUserOrganizations } from "@/server/organizations";
+import { getUserWorkspaceRole, listManageableOrganizations, listOrganizationProjects, listUserOrganizations } from "@/server/organizations";
 import { WorkspaceHeader } from "../components/workspace-header";
+import { ProjectCreateForm } from "./project-create-form";
 
 export default async function ProjectsPage() {
   const session = await getServerSession(authOptions);
@@ -11,8 +12,11 @@ export default async function ProjectsPage() {
     redirect("/login");
   }
 
-  const organizations = await listUserOrganizations(session.user.id);
-  const role = await getUserWorkspaceRole(session.user.id);
+  const [organizations, role, manageableOrganizations] = await Promise.all([
+    listUserOrganizations(session.user.id),
+    getUserWorkspaceRole(session.user.id),
+    listManageableOrganizations(session.user.id),
+  ]);
   const projects = (
     await Promise.all(organizations.map((organization) => listOrganizationProjects(session.user.id, organization.id)))
   ).flat();
@@ -29,6 +33,25 @@ export default async function ProjectsPage() {
           </div>
         </div>
 
+        {manageableOrganizations.length > 0 ? (
+          <section className="surface mb-6 p-6">
+            <p className="eyebrow">Workspace administration</p>
+            <h2 className="mt-2 text-xl font-semibold">Create a project</h2>
+            <p className="mt-2 text-sm text-neutral-500">
+              Define the project scope and assign employees from your organization.
+            </p>
+            <ProjectCreateForm
+              organizations={manageableOrganizations.map((organization) => ({
+                id: organization.id,
+                name: organization.name,
+                employees: organization.members
+                  .filter((member) => member.role === "MEMBER")
+                  .map((member) => member.user),
+              }))}
+            />
+          </section>
+        ) : null}
+
         {projects.length === 0 ? (
           <div className="empty-state md:col-span-3">
             No active projects are available yet.
@@ -41,6 +64,7 @@ export default async function ProjectsPage() {
                   <h2 className="text-xl font-semibold">{project.name}</h2>
                   <span className="rounded-md bg-[var(--surface-muted)] px-2 py-1 font-mono text-xs font-medium text-[var(--brand)]">{project.key}</span>
                 </div>
+                {project.description ? <p className="mb-3 line-clamp-2 text-sm text-neutral-600">{project.description}</p> : null}
                 <p className="text-sm capitalize text-neutral-500">{project.status.toLowerCase()}</p>
               </Link>
             ))}

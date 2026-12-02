@@ -1,12 +1,11 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/auth";
+import { getApiSession } from "@/server/api-session";
 import { createChannelMessage, listChannelMessages } from "@/server/audio";
 
 type Context = { params: Promise<{ channelId: string }> };
 
 export async function GET(_request: Request, context: Context) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   try {
     const { channelId } = await context.params;
@@ -17,7 +16,7 @@ export async function GET(_request: Request, context: Context) {
 }
 
 export async function POST(request: Request, context: Context) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   try {
     const { channelId } = await context.params;

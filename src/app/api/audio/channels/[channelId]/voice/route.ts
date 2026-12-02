@@ -1,12 +1,11 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/auth";
+import { getApiSession } from "@/server/api-session";
 import { joinVoiceChannel, leaveVoiceChannel, pollVoiceChannel, sendVoiceSignal } from "@/server/audio";
 
 type RouteContext = { params: Promise<{ channelId: string }> };
 
 export async function GET(_request: Request, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const { channelId } = await params;
   try {
@@ -19,7 +18,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 }
 
 export async function POST(request: Request, { params }: RouteContext) {
-  const session = await getServerSession(authOptions);
+  const session = await getApiSession();
   if (!session?.user?.id) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const { channelId } = await params;
   try {
