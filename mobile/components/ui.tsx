@@ -44,7 +44,7 @@ export function Field({
       <TextInput
         {...props}
         multiline={multiline}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.placeholder}
         style={[styles.input, multiline && styles.multiline, props.style]}
       />
     </View>
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 9, backgroundColor: colors.surface, color: colors.text, padding: 12, fontSize: 16 },
   multiline: { minHeight: 90, textAlignVertical: "top" },
   button: { minHeight: 46, borderRadius: 9, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
-  buttonSecondary: { backgroundColor: colors.paleBlue, borderWidth: 1, borderColor: "#cbd5ff" },
+  buttonSecondary: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   buttonDanger: { backgroundColor: colors.danger },
   buttonDisabled: { opacity: 0.55 },
   buttonPressed: { opacity: 0.8 },
