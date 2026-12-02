@@ -4,7 +4,7 @@ The Expo client connects to the existing ProjectFlow server and uses its authent
 
 ## Local preview
 
-1. Install Node.js 20.19+ and dependencies:
+1. Install a supported Node.js version (22.13+ on Node 22, 24.3+ on Node 24, or 26+) and dependencies:
 
    ```sh
    cd mobile
@@ -23,7 +23,7 @@ The Expo client connects to the existing ProjectFlow server and uses its authent
 
 ## Voice and device builds
 
-Voice calls use `react-native-webrtc` and the existing ProjectFlow channel signaling API. A custom native development or release build is required to use the microphone and WebRTC. The project uses Expo SDK 57, React Native 0.86, and the WebRTC 124 / config plugin 15 line; the plugin declares support for Expo SDK 56 and newer.
+Voice calls use `react-native-webrtc` and the existing ProjectFlow channel signaling API. A custom native development or release build is required to use the microphone and WebRTC. The project uses Expo SDK 58, React Native 0.88, and the WebRTC 124 / config plugin 15 line; the plugin declares support for Expo SDK 56 and newer.
 
 ```sh
 npm run start:dev-client
@@ -42,6 +42,7 @@ EAS builds require an Expo account and signing credentials. No account, store li
 ## Checks
 
 ```sh
+npm run lint
 npm run typecheck
 npm run check:expo
 npm run export:all
