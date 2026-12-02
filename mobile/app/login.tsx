@@ -44,7 +44,7 @@ export default function LoginScreen() {
         contentContainerStyle={[styles.page, isWideScreen && styles.pageWide]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.shellShadow}>
+        <View style={[styles.shellShadow, isWideScreen && styles.shellShadowWide]}>
           <View style={[styles.shell, isWideScreen && styles.shellWide]}>
             <View style={[styles.brandPanel, isWideScreen && styles.brandPanelWide]}>
               <View style={styles.brandHeader}>
@@ -144,18 +144,22 @@ const styles = StyleSheet.create({
   keyboard: { flex: 1 },
   page: {
     flexGrow: 1,
+    backgroundColor: colors.surface,
+  },
+  pageWide: {
     justifyContent: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 24,
+    paddingHorizontal: 32,
+    paddingVertical: 32,
     backgroundColor: colors.background,
   },
-  pageWide: { paddingHorizontal: 32, paddingVertical: 32 },
   shellShadow: {
     width: "100%",
     maxWidth: 960,
     alignSelf: "center",
-    borderRadius: 16,
     backgroundColor: colors.surface,
+  },
+  shellShadowWide: {
+    borderRadius: 16,
     shadowColor: "#122a20",
     shadowOffset: { width: 0, height: 18 },
     shadowOpacity: 0.1,
@@ -164,12 +168,15 @@ const styles = StyleSheet.create({
   },
   shell: {
     overflow: "hidden",
+    backgroundColor: colors.surface,
+  },
+  shellWide: {
+    flexDirection: "row",
+    minHeight: 560,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 16,
-    backgroundColor: colors.surface,
   },
-  shellWide: { flexDirection: "row", minHeight: 560 },
   brandPanel: {
     gap: 14,
     padding: 20,
